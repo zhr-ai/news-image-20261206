@@ -42,9 +42,20 @@ def main():
     dst = os.path.join(out_dir, "entry.png")
     shutil.copyfile(src, dst)
 
+    # Verify the copy landed byte-for-byte: a partial or corrupted
+    # write must fail loudly instead of silently shipping a bad image.
+    with open(src, "rb") as f:
+        src_bytes = f.read()
+    with open(dst, "rb") as f:
+        dst_bytes = f.read()
+    copy_ok = src_bytes == dst_bytes
+
     size = os.path.getsize(src)
     dims = picture_size(src)
     problems = []
+    if not copy_ok:
+        problems.append("copy check: entry.png at the destination does "
+                        "not match the source byte-for-byte")
     if size > MAX_BYTES:
         problems.append(
             f"picture cap: entry.png is {size:,} bytes (max {MAX_BYTES:,})"
@@ -71,7 +82,7 @@ def main():
         )
         for line in problems:
             print(f"  {line}", file=sys.stderr)
-    return 0
+    return 1 if problems else 0
 
 
 if __name__ == "__main__":
